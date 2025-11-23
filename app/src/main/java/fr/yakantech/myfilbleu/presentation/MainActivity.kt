@@ -24,6 +24,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Icon
@@ -47,40 +50,50 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
 
         super.onCreate(savedInstanceState)
-        getApiInterface()
-        getExampleData()
+        getApiInterface() // TODO - l'appeler peut être plutot dans un détail d'une ligne ?
+        getExampleData() // TODO - l'appeler peut être plutot dans un détail d'une ligne ?
 
         setTheme(android.R.style.Theme_DeviceDefault)
 
 
         setContent {
-            MyChipScreen(timeFromNowState.value)
+            val navController = rememberNavController()
+
+            NavHost(
+                navController = navController,
+                startDestination = "main_screen_chip"
+            ) {
+                composable("main_screen_chip") {
+                    MainScreenChip(
+                        time = 10,
+                        onChipClick = { navController.navigate("screen_detail") }
+                    )
+                }
+
+                composable("screen_detail") {
+                    DetailBusLineScreen()
+                }
+            }
         }
     }
     private fun getApiInterface() {
         apiInterface = FilbleuApi.getInstance().create(ApiInterface::class.java)
     }
 
+    /**
+     * Méthode permettant de récupérer les temps d'arrêt d'une ligne de bus.
+     */
     private fun getExampleData() {
         val call = apiInterface.getExampleData()
 
         call.enqueue(object : Callback<StopTimesResponse> {
             override fun onResponse(call: Call<StopTimesResponse>, response: Response<StopTimesResponse>) {
-                Log.d("RAKAN", "Réponse OK")
-
                 if (response.isSuccessful && response.body() != null) {
 
                     val data = response.body()!!
                     if (data.success) {
                         val timeInSeconds = handleStopTimeEntry(data.stopTimes)
                         timeFromNowState.value = timeInSeconds?.div(60)
-                        data.stopTimes.forEach { (_, entry) ->
-                            Log.d("RAKAN", "Ligne ${entry.mnemo} vers ${entry.sens.label}")
-
-                            entry.arrivals.forEach {
-                                Log.d("RAKAN", " - Arrivée dans ${it.timeFromNow} sec")
-                            }
-                        }
                     }
 
 
@@ -94,8 +107,13 @@ class MainActivity : ComponentActivity() {
         })
     }
 
+    /**
+     * Méthode permettant de renvoyer le temps d'arrivée le plus rapide pour une ligne précise
+     *
+     */
     private fun handleStopTimeEntry(stopTimeEntries : Map<String, StopTimeEntry>) : Int? {
-        // TODO - récupérer Ligne 14 vers Chambray 2 Sud
+        // TODO - récupère actuellement pour la ligne 14 aller
+        // TODO - adapter pour que ça récupère de manière dynamique l'aller et le retour ?
         val entry14A = stopTimeEntries
             .filterKeys { it.contains("14") && it.endsWith("-A") }
             .values
@@ -108,21 +126,21 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MyChipScreen(time: Int?) {
+fun MainScreenChip(time: Int?, onChipClick: () -> Unit) {
     Box (
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.98f) // 50% of parent width
-                .height(50.dp),     // fixed height
+                .fillMaxWidth(0.98f)
+                .height(50.dp),
             contentAlignment = Alignment.Center
         ) {
             Chip(
-                onClick = { /* Action au clic */ },
+                onClick = onChipClick,
                 label = { Text("Fosses boissées") },
-                secondaryLabel = { Text("${time} min") },
+                secondaryLabel = { Text("${time} min") }, // TODO - ne pas utiliser le temps ici
                 icon = @Composable {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_ligne_14),
@@ -131,7 +149,7 @@ fun MyChipScreen(time: Int?) {
                     )
                 },
                 colors = ChipDefaults.primaryChipColors(),
-                enabled = false
+                enabled = true
             )
         }
     }
@@ -139,26 +157,7 @@ fun MyChipScreen(time: Int?) {
 }
 
 @Composable
-fun WearApp(greetingName: String) {
-    MyFilBleuTheme {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colors.background),
-            contentAlignment = Alignment.Center
-        ) {
-            TimeText()
-            Greeting(greetingName = greetingName)
-        }
-    }
-}
-
-@Composable
-fun Greeting(greetingName: String) {
-    Text(
-        modifier = Modifier.fillMaxWidth(),
-        textAlign = TextAlign.Center,
-        color = MaterialTheme.colors.primary,
-        text = stringResource(R.string.hello_world, greetingName)
-    )
+fun DetailBusLineScreen() {
+    // TODO - créer plusieurs chips avec chacun le logo de la ligne, la direction et le timing
+    // Récupérer en paramètre de cet écran la liste des arrêts ? ou alors plus haut, en récupérant la liste on appel cette fun dans un foreach ?
 }
