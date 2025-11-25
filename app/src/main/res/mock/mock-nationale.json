@@ -1,0 +1,78 @@
+{
+  "success": true,
+  "stoptimes": {
+    "NATI-1T-A-A": {
+      "ref": "NATI-1T-A-A",
+      "mnemo": "A",
+      "sens": {
+        "label": "Lyc\u00e9e J. Monnet",
+        "direction": 0
+      },
+      "arrivals": [
+        {
+          "time": "2025-11-24 22:34:11",
+          "fiable": 0,
+          "divert": false,
+          "message": null,
+          "vehicle": {
+            "ref": 65,
+            "x": 0.6834808956354808,
+            "y": 47.42171840135166,
+            "uri": "/horaires-et-trajets/thermometre-de-ligne?tx_tcnetwork_vehicle%5Baction%5D=showVehicle\u0026tx_tcnetwork_vehicle%5Bcontroller%5D=Route\u0026tx_tcnetwork_vehicle%5Bdirection%5D=A\u0026tx_tcnetwork_vehicle%5Bid%5D=65\u0026tx_tcnetwork_vehicle%5Bline%5D=A\u0026cHash=5f2fbbedae18133e1e1835c7f01e4070"
+          },
+          "timeFromNow": 594
+        },
+        {
+          "time": "2025-11-24 22:56:21",
+          "fiable": 0,
+          "divert": false,
+          "message": null,
+          "vehicle": {
+            "ref": 60,
+            "x": 0.7037370480286544,
+            "y": 47.42084532010008,
+            "uri": "/horaires-et-trajets/thermometre-de-ligne?tx_tcnetwork_vehicle%5Baction%5D=showVehicle\u0026tx_tcnetwork_vehicle%5Bcontroller%5D=Route\u0026tx_tcnetwork_vehicle%5Bdirection%5D=A\u0026tx_tcnetwork_vehicle%5Bid%5D=60\u0026tx_tcnetwork_vehicle%5Bline%5D=A\u0026cHash=ef4cfa95d4363a7742c996b84ef40c3a"
+          },
+          "timeFromNow": 1924
+        }
+      ]
+    },
+    "NATI-2T-A-R": {
+      "ref": "NATI-2T-A-R",
+      "mnemo": "A",
+      "sens": {
+        "label": "Vaucanson",
+        "direction": 1
+      },
+      "arrivals": [
+        {
+          "time": "2025-11-24 22:33:35",
+          "fiable": 0,
+          "divert": false,
+          "message": null,
+          "vehicle": {
+            "ref": 58,
+            "x": 0.6951201571396228,
+            "y": 47.37478449998662,
+            "uri": "/horaires-et-trajets/thermometre-de-ligne?tx_tcnetwork_vehicle%5Baction%5D=showVehicle\u0026tx_tcnetwork_vehicle%5Bcontroller%5D=Route\u0026tx_tcnetwork_vehicle%5Bdirection%5D=R\u0026tx_tcnetwork_vehicle%5Bid%5D=58\u0026tx_tcnetwork_vehicle%5Bline%5D=A\u0026cHash=de88689d132d609f4e9e4e30c8a8e555"
+          },
+          "timeFromNow": 558
+        },
+        {
+          "time": "2025-11-24 22:49:12",
+          "fiable": 0,
+          "divert": false,
+          "message": null,
+          "vehicle": {
+            "ref": 63,
+            "x": 0.6610128892374352,
+            "y": 47.343200826214236,
+            "uri": "/horaires-et-trajets/thermometre-de-ligne?tx_tcnetwork_vehicle%5Baction%5D=showVehicle\u0026tx_tcnetwork_vehicle%5Bcontroller%5D=Route\u0026tx_tcnetwork_vehicle%5Bdirection%5D=R\u0026tx_tcnetwork_vehicle%5Bid%5D=63\u0026tx_tcnetwork_vehicle%5Bline%5D=A\u0026cHash=42db1ce8db4555fc1f73b2386c3be011"
+          },
+          "timeFromNow": 1495
+        }
+      ]
+    }
+  },
+  "updated_at": 1764019457
+}

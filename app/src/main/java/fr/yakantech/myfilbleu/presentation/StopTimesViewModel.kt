@@ -12,17 +12,14 @@ class StopTimesViewModel(
     private val repository: FilbleuRepository
 ) : ViewModel() {
 
-    private val _stopTimes = MutableLiveData<Map<String, StopTimeEntry>>()
+    private val _stoptimes = MutableLiveData<List<StopTimeEntry>>()
+    val stoptimes: LiveData<List<StopTimeEntry>> = _stoptimes
 
     /** Méthode permettant de récupérer les prochains temps de passage. */
     fun loadStopTimes() {
         viewModelScope.launch {
-            try {
-                val data = repository.getStopTimesData()
-                _stopTimes.value = data
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+            val data = repository.getStopTimes()
+            _stoptimes.value = data as List<StopTimeEntry>?
         }
     }
 }
