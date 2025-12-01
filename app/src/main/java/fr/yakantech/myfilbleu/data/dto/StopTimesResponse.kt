@@ -1,7 +1,11 @@
-package fr.yakantech.myfilbleu.domain.model
+package fr.yakantech.myfilbleu.data.dto
 
 import com.google.gson.annotations.SerializedName
 
+/**
+ * Classe de données qui permet de récupérer les données de la requête
+ * HTTP reçue et la mapper en GSON.
+ */
 data class StopTimesResponse (
     @SerializedName("success")
     val success: Boolean,

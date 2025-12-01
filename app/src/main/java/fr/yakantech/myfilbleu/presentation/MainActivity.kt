@@ -5,13 +5,13 @@
 
 package fr.yakantech.myfilbleu.presentation
 
+import android.annotation.SuppressLint
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.viewModels
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -23,100 +23,135 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AssistChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import androidx.wear.compose.foundation.lazy.AutoCenteringParams
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.CircularProgressIndicator
 import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
 import fr.yakantech.myfilbleu.R
-import fr.yakantech.myfilbleu.data.api.ApiInterface
-import fr.yakantech.myfilbleu.data.api.FilbleuApi
-import fr.yakantech.myfilbleu.domain.model.Sens
-import fr.yakantech.myfilbleu.domain.model.StopTimeEntry
-import fr.yakantech.myfilbleu.domain.model.StopTimesResponse
-import fr.yakantech.myfilbleu.presentation.theme.MyFilBleuTheme
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import fr.yakantech.myfilbleu.commun.Utils.loadStopMappings
+import fr.yakantech.myfilbleu.data.dto.Sens
+import fr.yakantech.myfilbleu.data.repository.FilbleuRepository
+import fr.yakantech.myfilbleu.domain.model.ArrivalEntry
+import fr.yakantech.myfilbleu.domain.model.StopMapping
+import fr.yakantech.myfilbleu.presentation.factory.StopTimesViewModelFactory
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+import kotlin.concurrent.timer
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val viewModel: StopTimesViewModel = viewModel()
-            StopTimesScreen(viewModel)
+            Navigation()
         }
     }
 }
 
 @Composable
-fun Navigation(viewModel: StopTimesViewModel) {
-
+fun Navigation() {
     val navController = rememberNavController()
 
     NavHost(navController, startDestination = "home") {
 
+
         composable("home") {
             HomeScreen(
-                onLineSelected = { lineNumber ->
-                    navController.navigate("lineDetails/$lineNumber")
+                onLineSelected = { stop ->
+                    val lineNumber = stop.lineNumber
+                    val apiCode = stop.apiCode
+                    val encodedApiCode = URLEncoder.encode(apiCode, StandardCharsets.UTF_8.toString())
+                    Log.d("lineselected", "lineDetails/$lineNumber/$encodedApiCode")
+                    navController.navigate("lineDetails/$lineNumber/$encodedApiCode")
                 }
             )
         }
 
         composable(
-            route = "lineDetails/{lineNumber}",
-            arguments = listOf(navArgument("lineNumber") { type = NavType.IntType })
+            route = "lineDetails/{lineNumber}/{stopName}",
+            arguments = listOf(
+                navArgument("lineNumber") { type = NavType.StringType },
+                navArgument("stopName") { type = NavType.StringType }
+            )
         ) { backStackEntry ->
 
-            val line = backStackEntry.arguments?.getInt("lineNumber") ?: 0
+            val context = LocalContext.current
 
-            LineDetailsScreen(
-                lineNumber = line,
-                viewModel = viewModel
+            val lineNumber = backStackEntry.arguments?.getString("lineNumber") ?: ""
+            val stopName = Uri.decode(backStackEntry.arguments?.getString("stopName"))
+
+            Log.d("lineselected", "décodé : /$lineNumber/$stopName")
+            val filbleuRepository = FilbleuRepository()
+            val viewModel: StopTimesViewModel = viewModel(
+                factory = StopTimesViewModelFactory(filbleuRepository)
             )
+            LaunchedEffect(lineNumber, stopName) {
+                viewModel.loadStops(context, lineNumber, stopName)
+            }
+
+            val stopTimes by viewModel.stopTimes.observeAsState(emptyList())
+
+            if (stopTimes.isNotEmpty()) {
+                LineDetailsScreen(arrivals = stopTimes)
+            } else {
+                CircularProgressIndicator()
+            }
         }
     }
 }
 
+@SuppressLint("DiscouragedApi")
 @Composable
-fun HomeScreen(onLineSelected: (Int) -> Unit) {
+fun HomeScreen(onLineSelected: (StopMapping) -> Unit) {
 
-    // TODO - récupérer des SENS et pas des lines.
-    val lines = listOf(14, 15, 16, 17)
+    val context = LocalContext.current
+    val lines = remember { loadStopMappings(context) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
+    ScalingLazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp), // ESPACEMENT ENTRE LES CHIPS
+        autoCentering = AutoCenteringParams(itemIndex = 0) // centrer le premier item
     ) {
 
-        Text("Sélectionne une ligne :")
+        items(lines) { line ->
+            val iconId = context.resources.getIdentifier(
+                "ic_ligne_${line.lineNumber.lowercase()}",
+                "drawable",
+                context.packageName
+            )
 
-        Spacer(Modifier.height(16.dp))
-
-        FlowRow {   // nécessite accompanist-flowlayout
-            lines.forEach { line ->
-                AssistChip(
-                    onClick = { onLineSelected(line) }, // TODO passer Sens.direction
-                    label = { Text("Ligne $line") }, // TODO afficher Sens.label
-                    modifier = Modifier.padding(8.dp)
-                )
-            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+            )
+            LineChip(
+                label = line.stopName,
+                secondaryLabel = null,
+                iconId = iconId,
+                enabled = true,
+                onClick = { onLineSelected(line) }
+            )
         }
     }
 }
@@ -127,82 +162,66 @@ fun HomeScreen(onLineSelected: (Int) -> Unit) {
  */
 @Composable
 fun LineDetailsScreen(
-    sens: Sens,
-    viewModel: StopTimesViewModel
+    arrivals: List<ArrivalEntry>
 ) {
-    val stopTimes by viewModel.stopTimes.observeAsState(emptyList())
-
-    // Appel API au lancement de l’écran
-    LaunchedEffect(sens.label) {
-        viewModel.loadStopTimes(sens.label)
-        // TODO - il faudrait pouvoir récupérer deux trucs : un aller un retour
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
+    val context = LocalContext.current
+    Text("${arrivals.get(0)?.stopName}")
+    ScalingLazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        autoCentering = AutoCenteringParams(itemIndex = 0)
     ) {
+        items(arrivals) { arrival ->
+            val iconId = context.resources.getIdentifier(
+                "ic_ligne_${arrival.lineNumber.lowercase()}",
+                "drawable",
+                context.packageName
+            )
 
-        Text("Prochains bus - Arrêt $sens.label")
+            val secondaryLabel = arrival.arrivalFromNow
+                .take(2)
+                .joinToString(", ") { "$it min" }
 
-        Spacer(Modifier.height(16.dp))
-        Box (
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.98f)
-                    .height(50.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Chip(
-                    onClick = {},
-                    label = { Text("Direction ${sens.label}") },
-                    icon = @Composable {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_ligne_14), // TODO - rendre dynamique
-                            contentDescription = "logo de la Ligne 14", // TODO - rendre dynamique
-                            tint = Color.Unspecified
-                        )
-                    },
-                    colors = ChipDefaults.primaryChipColors(),
-                    enabled = true
-                )
-            }
+            LineChip(
+                label = arrival.direction,
+                secondaryLabel = secondaryLabel,
+                iconId = iconId,
+                enabled = true,
+                onClick = { }
+            )
         }
     }
 }
 
 @Composable
-fun MainScreenChip(onChipClick: () -> Unit, vienModel: StopTimesViewModel) {
-
-    val stopTimes by viewModel.stopTimes.observeAsState(emptyMap())
-    Box (
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.98f)
-                .height(50.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Chip(
-                onClick = onChipClick,
-                label = { Text("Fosses boissées") },
-                icon = @Composable {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_ligne_14),
-                        contentDescription = "logo de la Ligne 14",
-                        tint = Color.Unspecified
-                    )
-                },
-                colors = ChipDefaults.primaryChipColors(),
-                enabled = true
+fun LineChip(
+    label: String,
+    secondaryLabel: String?,
+    iconId: Int,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    Chip(
+        onClick = onClick,
+        label = {
+            Text(
+                text = label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-        }
-    }
-
+        },
+        secondaryLabel = { secondaryLabel?.let { Text(it) } },
+        icon = {
+            Icon(
+                painter = painterResource(id = iconId),
+                contentDescription = null,
+                tint = Color.Unspecified
+            )
+        },
+        colors = ChipDefaults.primaryChipColors(),
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth(0.98f)
+            .height(50.dp)
+    )
 }

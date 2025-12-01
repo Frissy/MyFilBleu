@@ -7,13 +7,25 @@ object FilbleuApi {
     private val BASE_URL = "https://www.filbleu.fr/"
 
     /**
+     * Déclaration d'une variable immuable Retrofit.
      *
+     * @return retrofit, instance Retrofit.
      */
-    fun getInstance(): Retrofit {
-        return Retrofit.Builder().baseUrl(BASE_URL)
-            .addConverterFactory(
-                GsonConverterFactory.create())
-                .build()
+    val retrofit: Retrofit by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
     }
+
+    /**
+     * Création d'une instance ApiInterface à partir d'un objet Retrofit.
+     *
+     * @return api, le service d'interface.
+     */
+    val api: ApiInterface by lazy {
+        retrofit.create(ApiInterface::class.java)
+    }
+
 }
 

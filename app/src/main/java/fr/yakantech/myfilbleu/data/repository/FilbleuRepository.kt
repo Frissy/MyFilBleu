@@ -1,46 +1,72 @@
 package fr.yakantech.myfilbleu.data.repository
 
-import fr.yakantech.myfilbleu.data.api.ApiInterface
+import android.util.Log
+import fr.yakantech.myfilbleu.commun.Utils
 import fr.yakantech.myfilbleu.data.api.FilbleuApi
-import fr.yakantech.myfilbleu.domain.model.StopTimeEntry
-import fr.yakantech.myfilbleu.domain.model.StopTimesResponse
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import fr.yakantech.myfilbleu.data.api.FilbleuApi.retrofit
+import fr.yakantech.myfilbleu.domain.model.ArrivalEntry
+import fr.yakantech.myfilbleu.domain.model.StopMapping
 
 class FilbleuRepository {
 
-    private lateinit var apiInterface: ApiInterface
 
+    private val api = FilbleuApi.api
 /**
- * Méthode permettant de récupérer les temps d'arrêt d'une ligne de bus à partir de l'API interface.
+ * Récupération des temps d'arrêt d'une ligne de bus à partir de l'API interface.
+ *
+ * @return List<ArrivalEntry> liste de temps d'arrêt.
+ *
  */
-    suspend fun getStopTimes(): Map<String, StopTimeEntry> {
-        val response = apiInterface.getStopTimesData()
+    suspend fun getStopTimes(): List<ArrivalEntry> {
+        val response = api.getStopTimesData()
 
-        if (!response.success) return emptyMap()
+        if (!response.success) return emptyList()
 
-        return response.stopTimes
+        return response.stopTimes.map {
+                arrival ->
+            ArrivalEntry(
+                lineNumber = arrival.value.mnemo,
+                lineRef = arrival.value.ref,
+                direction = arrival.value.sens.label,
+                arrivalFromNow = arrival.value.arrivals.map { Utils.secondsToMinutes(it.timeFromNow) },
+                stopName = ""
+            )
+        }
     }
 
     /**
-     * Méthode permettant de renvoyer le temps d'arrivée le plus rapide pour une ligne précise
+     * Récupération des temps d'arrêt d'une ligne de bus à partir de l'API interface.
+     * Cette méthode permet, pour une ligne et un arrêt précis, de récupérer pour l'aller
+     * et le retour les deux prochains temps de passage.
      *
+     * @param String line
+     * @return List<ArrivalEntry> liste de temps d'arrêt.
      */
-//    private fun handleStopTimeEntry(stopTimeEntries : Map<String, StopTimeEntry>) : Int? {
-//        // TODO - récupère actuellement pour la ligne 14 aller
-//        // TODO - adapter pour que ça récupère de manière dynamique l'aller et le retour ?
-//        val entry14A = stopTimeEntries
-//            .filterKeys { it.contains("14") && it.endsWith("-A") }
-//            .values
-//            .firstOrNull()
-//        val timeFromNow = entry14A?.arrivals?.firstOrNull()?.timeFromNow;
-//        return timeFromNow
-//
-//        // TODO - récupérer le temps d'arrivée D   - Arrivée dans 2666 sec
-//    }
-//
-//    private fun getApiInterface() {
-//        apiInterface = FilbleuApi.getInstance().create(ApiInterface::class.java)
-//    }
+
+    suspend fun getStopTimesForLine(stopMapping: StopMapping?): List<ArrivalEntry> {
+        val response = api.getStopTimesData(stopMapping?.apiCode ?: "")
+        if (!response.success) return emptyList()
+
+        val stopTimesFiltered = response.stopTimes.filter { (_, stopTime) ->
+            Log.d("repository", stopTime.mnemo)
+            stopTime.mnemo == stopMapping?.lineNumber
+        }
+
+        val limitedPerDirection = stopTimesFiltered.values
+            .groupBy { it.sens.label }
+            .mapValues { it.value.take(2) }
+            .values.flatten()
+        Log.d("repository", "y a cb ${limitedPerDirection.count()} qui s'appellent ${limitedPerDirection.get(1).sens.label}")
+        return limitedPerDirection.map {
+                arrival ->
+            ArrivalEntry(
+                lineNumber = arrival.mnemo,
+                lineRef = arrival.ref,
+                direction = arrival.sens.label,
+                arrivalFromNow = arrival.arrivals.map { Utils.secondsToMinutes(it.timeFromNow) },
+                stopName = stopMapping?.stopName ?: ""
+            )
+        }
+    }
+
 }
