@@ -1,0 +1,52 @@
+{
+  "success": true,
+  "stoptimes": {
+    "FOBOB-1-14-A": {
+      "ref": "FOBOB-1-14-A",
+      "mnemo": "14",
+      "sens": {
+        "label": "Gare De Tours",
+        "direction": 0
+      },
+      "arrivals": [
+        {
+          "time": "2025-11-25 21:28:28",
+          "fiable": 0,
+          "divert": false,
+          "message": null,
+          "vehicle": {
+            "ref": 123,
+            "x": 0.658048856599748,
+            "y": 47.4273804113371,
+            "uri": "/horaires-et-trajets/thermometre-de-ligne?tx_tcnetwork_vehicle%5Baction%5D=showVehicle&tx_tcnetwork_vehicle%5Bcontroller%5D=Route&tx_tcnetwork_vehicle%5Bdirection%5D=A&tx_tcnetwork_vehicle%5Bid%5D=123&tx_tcnetwork_vehicle%5Bline%5D=14&cHash=8bc3d56e13197bdde16e5e369453e43f"
+          },
+          "timeFromNow": 685
+        }
+      ]
+    },
+    "FOBOB-2-14-R": {
+      "ref": "FOBOB-2-14-R",
+      "mnemo": "14",
+      "sens": {
+        "label": "Santé Nct+",
+        "direction": 1
+      },
+      "arrivals": [
+        {
+          "time": "2025-11-25 21:08:33",
+          "fiable": 0,
+          "divert": false,
+          "message": null,
+          "vehicle": {
+            "ref": 2048,
+            "x": 0.677678899036645,
+            "y": 47.4087966216667,
+            "uri": "/horaires-et-trajets/thermometre-de-ligne?tx_tcnetwork_vehicle%5Baction%5D=showVehicle&tx_tcnetwork_vehicle%5Bcontroller%5D=Route&tx_tcnetwork_vehicle%5Bdirection%5D=R&tx_tcnetwork_vehicle%5Bid%5D=2048&tx_tcnetwork_vehicle%5Bline%5D=14&cHash=b96f55fa57b6ce963dea8285072b9526"
+          },
+          "timeFromNow": -510
+        }
+      ]
+    }
+  },
+  "updated_at": 1764101823
+}
